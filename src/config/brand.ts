@@ -8,9 +8,9 @@ const CA: string = "TBA";
 /**
  * True once the domain points at this deployment. While false, the production *.vercel.app host is served as is (kept
  * out of search with noindex) instead of redirecting to a domain that does not serve the site.
- * 3 Dec 2026 (DoH): nev4.xyz has Cloudflare NS and no A record, so it is false.
+ * 3 Dec 2026: nev4.xyz serves this deployment (/api/health commit matched), so the vercel.app host redirects.
  */
-export const DOMAIN_LIVE = false;
+export const DOMAIN_LIVE = true;
 
 export const isAddress = (v: string): v is `0x${string}` => /^0x[0-9a-fA-F]{40}$/.test(v);
 
