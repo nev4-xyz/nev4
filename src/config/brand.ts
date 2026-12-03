@@ -20,8 +20,8 @@ const SLUG = "nevfour";
 /** Shown upper case everywhere. The only place the ticker is written. */
 const TICKER = "NEV4";
 const DOMAIN = "nev4.xyz";
-/** X account of the project. Empty until the owner names one (hides every X link and meta tag). */
-const X_HANDLE: string = "";
+/** X account of the project (named by the owner on 3 Dec 2026). Empty would hide every X link and meta tag. */
+const X_HANDLE: string = "nev4_xyz";
 
 export const BRAND = {
   name: NAME,
