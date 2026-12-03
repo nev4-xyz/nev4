@@ -40,8 +40,8 @@ export const BRAND = {
   x: X_HANDLE ? `https://x.com/${X_HANDLE}` : "",
   hasX: X_HANDLE.length > 0,
   xHandle: X_HANDLE ? `@${X_HANDLE}` : "",
-  // Public source repository: none yet (hidden until the owner creates it).
-  github: "https://github.com/",
+  // Public source repository (named by the owner 3 Dec 2026).
+  github: "https://github.com/nev4-xyz/nev4",
   ca: CA,
   /** Fallback address for private security reports. */
   securityEmail: `security@${DOMAIN}`,

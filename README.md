@@ -10,16 +10,16 @@ Job budgets for AI agents on Elysium. Set a spending cap and see what each task 
 
 ## Read this before anything else
 
-This repository is the working code behind https://nev4.xyz.
+This repository (https://github.com/nev4-xyz/nev4) is the working code behind https://nev4.xyz.
 
 - **What runs today.** The site, the `NevfourJobPurse` contract, the agent example in `examples/agent.mjs` and the scripts
   that check a deployment. Opening a job, funding it, spending through the agent key, holding spends past a limit, paying
   the reward, withdrawing and closing are all real transactions; nothing on the site is a mock-up of them.
 - **What reads live data.** Every job, ledger line and report is read from Elysium (chain 99901) through its public RPC. The
-  accept check runs the contract's own `quote()` on Elysium: on the deployed contract, or, before deployment, on this
-  build's bytecode through an `eth_call` state override.
-- **Deployment status.** `NevfourJobPurse` is **not deployed yet**. Until it is, the site shows that state, job pages are
-  empty and the Open button is off; the accept check still runs on chain as described above.
+  accept check runs the deployed contract's own `quote()` on Elysium.
+- **Deployment status.** `NevfourJobPurse` is deployed on Elysium at `0x239849b9e807af9ee79ea36d0a77ebcd8346c56d`
+  (3 Dec 2026, block 16218399), with its source verified on the Elysium explorer and on Sourcify. `verify-deployment`
+  reports MATCH against this repository's build.
 - **Planned, not built.** Paying for job credits with $NEV4 is a concept. The purse has no $NEV4 code path today.
 - **What nothing here claims.** No promise that a job will be profitable, that an estimate is right, or that $NEV4 has any
   value. The contract limits what the agent key can spend; it does not judge whether a provider delivered.
@@ -28,7 +28,7 @@ This repository is the working code behind https://nev4.xyz.
 
 | Path | What it is |
 |---|---|
-| `src/app/` | Pages (`/`, `/check`, `/jobs`, `/jobs/new`, `/jobs/[id]`, `/sdk`, `/docs`, `/token`, local-only `/deploy`) and API routes (`/api/quote`, `/api/jobs`, `/api/job/[id]`, `/api/proof`, `/api/health`, `/api/chain`, `/api/rpc`). |
+| `src/app/` | Pages (`/`, `/check`, `/jobs`, `/jobs/new`, `/jobs/[id]`, `/sdk`, `/docs`, `/token`) and API routes (`/api/quote`, `/api/jobs`, `/api/job/[id]`, `/api/proof`, `/api/health`, `/api/chain`, `/api/rpc`). |
 | `src/components/` | Interface components: wallet dialog, job forms and reports, the accept check, transaction status. |
 | `src/config/` | `brand.ts` (name, ticker, token address, links, chain) and `contracts.ts` (deployed contract address). Every brand value is read from here. |
 | `src/lib/` | Chain reads, the RPC relay with its limits, fee building, rate limiting, the cap arithmetic and the tests that cover them. |
@@ -61,15 +61,18 @@ forge test --match-contract Fork --fork-url https://rpc.elysium.kinetiq.xyz
 3 Dec 2026 (UTC), Node.js 25.8.2, forge 1.5.1:
 
 - `npm run typecheck`: exit 0. `npm test`: 48 pass, 0 fail.
-- `npm run build`: 25 routes (pages, API routes and generated images).
+- `npm run build`: 24 routes (pages, API routes and generated images).
 - `forge test`: 45 passed (42 unit, hostile and fuzz tests at 1024 runs; 3 invariants). Fork tests against Elysium: 3 passed
   (native HYPE job, a USDC job on the chain's real USDC, deploy gas about 1.75 M in the EVM).
 - Browser tests on a local fork of Elysium (anvil, chain id 99901; 14 steps, 14 passed): open a HYPE job from the form, fund,
   four spends through the agent key (two paid, two held), reward paid by a third address, withdraw, close, report and ledger;
   a USDC job on the chain's real USDC contract (short balance refused, approve exactly 5 USDC, then open; the purse holds
-  5 USDC; list, job page and canAccept in USDC); wallet dialog, layout at 360 to 1440 px, `/deploy`; plus hostile calls from the command line, the Node agent example and `verify-deployment` (MATCH on
+  5 USDC; list, job page and canAccept in USDC); wallet dialog, layout at 360 to 1440 px; plus hostile calls from the command line, the Node agent example and `verify-deployment` (MATCH on
   the real deployment, MISMATCH on a wrong address). Deployment gas on that chain: 1,900,033.
-- Not run: anything on Elysium mainnet with a deployed contract (it is not deployed yet).
+- On Elysium itself (chain 99901): `verify-deployment` on `0x239849b9e807af9ee79ea36d0a77ebcd8346c56d` with its creation
+  transaction printed MATCH (runtime byte for byte, creation input equal to this build, `quote(100, 30, 50)` = cap 70,
+  `jobCount()` = 0). Source verified on the Elysium explorer and on Sourcify (runtime and creation match).
+- Not run: jobs on Elysium itself. At this snapshot no job has been opened on the deployed contract yet.
 
 ## Look at the site
 
@@ -87,7 +90,11 @@ characters) is set; rate-limit counters stay in memory unless `KV_REST_API_URL` 
 
 | Contract | Address | Explorer |
 |---|---|---|
-| `NevfourJobPurse` (with the internal library `NevfourCapMath`) | not deployed yet | https://elysium.kinetiq.xyz |
+| `NevfourJobPurse` (with the internal library `NevfourCapMath`) | `0x239849b9e807af9ee79ea36d0a77ebcd8346c56d` | https://elysium.kinetiq.xyz/address/0x239849b9e807af9ee79ea36d0a77ebcd8346c56d |
+
+Created 3 Dec 2026 in Elysium block 16218399, transaction
+`0xa8108738100976e3ce2e1a6754a9b0308534de9cfbdfa82c0766f4f8227b0e29`. No constructor arguments. Source verified on the
+explorer and on Sourcify (https://repo.sourcify.dev/99901/0x239849b9e807af9ee79ea36d0a77ebcd8346c56d).
 
 One contract holds every job. A job records its operator, agent key, asset (HYPE or an ERC-20), reward, minimum margin,
 cap, optional per-spend limit, deadline, escrow, what was spent by kind (data, compute, other), held attempts and the
@@ -145,9 +152,10 @@ value. Paying for job credits in $NEV4 is planned, not built.
 | `KV_REST_API_URL` / `KV_REST_API_TOKEN` | shared rate-limit counters | REST URL and its token |
 | `STORE_KEY_PREFIX` | key prefix in that store | short text, default `nevfour:` |
 
-3. Contract: no constructor arguments. Deploy `NevfourJobPurse` from `/deploy` on `localhost` (the page is a 404 on any other
-   host) or with `forge create`, put the address, block and transaction into `src/config/contracts.ts`, and run
-   `npm run verify-deployment`.
+3. Contract: the site reads the `NevfourJobPurse` listed above. To run your own, deploy it with no constructor arguments
+   (`cd contracts && forge create src/NevfourJobPurse.sol:NevfourJobPurse --rpc-url https://rpc.elysium.kinetiq.xyz --broadcast`
+   with your own key), put the address, the receipt's Elysium block and the transaction into `src/config/contracts.ts`,
+   and run `npm run verify-deployment`.
 4. After the deploy: `/` answers 200, `/api/health` shows `ok: true` with chain id 99901, `/api/proof` shows the contract.
 
 ## Contributing
