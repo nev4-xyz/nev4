@@ -273,6 +273,16 @@ body {
     letter-spacing: 0.05em;
     text-transform: uppercase;
   }
+  /* Long labels on narrow screens: wrap inside the column instead of pushing the page wider. */
+  .btn-wrap {
+    height: auto;
+    min-height: 32px;
+    max-width: 100%;
+    padding-block: 7px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.35;
+  }
   .btn-sq {
     width: 48px;
     padding: 0;

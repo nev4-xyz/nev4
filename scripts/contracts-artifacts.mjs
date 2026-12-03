@@ -28,6 +28,11 @@ function namedImmutables(a) {
   });
 }
 
+/** sha256 over the creation code bytes (hex-decoded), the same digest `sha256sum` gives for the raw bytecode file. */
+function creationSha256(hex) {
+  return createHash("sha256").update(Buffer.from(hex.replace(/^0x/, ""), "hex")).digest("hex");
+}
+
 const contracts = {};
 for (const name of NAMES) {
   const a = JSON.parse(readFileSync(new URL(`${name}.sol/${name}.json`, OUT), "utf8"));
@@ -35,7 +40,7 @@ for (const name of NAMES) {
   const runtime = a.deployedBytecode.object.toLowerCase();
   if (!creation.startsWith("0x") || creation.length < 10) throw new Error(`${name}: no bytecode (build first)`);
   if (Object.keys(a.bytecode.linkReferences ?? {}).length) throw new Error(`${name}: unexpected library links`);
-  contracts[name] = { abi: a.abi, creation, runtime, immutables: namedImmutables(a), sha256: createHash("sha256").update(creation).digest("hex") };
+  contracts[name] = { abi: a.abi, creation, runtime, immutables: namedImmutables(a), sha256: creationSha256(creation) };
 }
 const out = {
   generatedBy: "scripts/contracts-artifacts.mjs",

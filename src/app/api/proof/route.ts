@@ -6,6 +6,7 @@ import { purseTotals } from "@/lib/server/purse";
 import { rpc, rpcBatch } from "@/lib/feeds/rpc";
 import { ok } from "@/lib/server/respond";
 import ARTIFACTS from "@/lib/contracts/artifacts.json";
+import { creationSha256 } from "@/lib/creationHash";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -16,6 +17,9 @@ export const maxDuration = 30;
  * sha256 of the build's creation code (compare with `npm run verify-deployment`), the token address, the commit and the source.
  * Memoised 15 s, single flight.
  */
+// Over the creation code bytes (hex-decoded), so it matches `sha256sum` of the raw bytecode file.
+const CREATION_SHA256 = creationSha256((ARTIFACTS as { contracts: { NevfourJobPurse: { creation: string } } }).contracts.NevfourJobPurse.creation);
+
 let memo: { at: number; value: unknown } | null = null;
 let inflight: Promise<unknown> | null = null;
 
@@ -60,7 +64,7 @@ async function build() {
         ? { address: CONTRACTS.purse, deployBlock: CONTRACTS.block, deployTx: CONTRACTS.tx || null, hasCode: code, events: `${CHAIN.explorer}/address/${CONTRACTS.purse}?tab=logs` }
         : { address: null, status: "not deployed yet" },
     },
-    build: { creationSha256: (ARTIFACTS as { contracts: { NevfourJobPurse: { sha256: string } } }).contracts.NevfourJobPurse.sha256, compiler: "solc 0.8.28, via-ir, 200 runs, evm paris" },
+    build: { creationSha256: CREATION_SHA256, compiler: "solc 0.8.28, via-ir, 200 runs, evm paris" },
     purse: totals,
     token: { symbol: BRAND.symbol, address: TOKEN.isLive ? BRAND.ca : null, status: TOKEN.isLive ? "live" : "TBA" },
     source: { repository: hasGithub ? BRAND.github : null },

@@ -143,7 +143,7 @@ export function OpenJobForm() {
           </label>
         </div>
         {w.address ? (
-          <button type="button" className="btn btn-outline btn-sm" style={{ justifySelf: "start" }} onClick={() => setAgent(w.address!)}>
+          <button type="button" className="btn btn-outline btn-sm btn-wrap" style={{ justifySelf: "start" }} onClick={() => setAgent(w.address!)} data-testid="oj-use-connected">
             Use my connected address as the agent key
           </button>
         ) : null}
