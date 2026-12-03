@@ -7,13 +7,13 @@ import { hype } from "@/lib/purse";
  * Shows exactly what a write would send, without a wallet: target, function, arguments, HYPE value and the raw calldata.
  * The same bytes go to the wallet when the visitor confirms.
  */
-export function CallPreview({ to, fn, args, value, data, note }: { to: string; fn: string; args: Record<string, unknown>; value?: bigint; data: string | null; note?: string }) {
+export function CallPreview({ to, fn, args, value, data, note, label = "the exact call" }: { to: string; fn: string; args: Record<string, unknown>; value?: bigint; data: string | null; note?: string; label?: string }) {
   const [open, setOpen] = useState(false);
   const json = JSON.stringify(args, (_, v) => (typeof v === "bigint" ? v.toString() : v), 2);
   return (
     <div style={{ marginTop: 12 }}>
       <button type="button" className="btn btn-outline btn-sm" onClick={() => setOpen((v) => !v)} aria-expanded={open} data-testid="call-preview-toggle">
-        {open ? "Hide the call" : "Show the exact call"}
+        {open ? `Hide ${label}` : `Show ${label}`}
       </button>
       {open ? (
         <div className="panel" style={{ marginTop: 10 }} data-testid="call-preview">

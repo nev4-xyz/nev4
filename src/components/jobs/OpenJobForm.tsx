@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { decodeEventLog, encodeFunctionData, isAddress as viemIsAddress, type Hex } from "viem";
 import { CHAIN } from "@/config/brand";
 import { CONTRACTS, CONTRACT_NAME, purseLive } from "@/config/contracts";
 import { storageKey } from "@/config/storage";
 import { PURSE_ABI } from "@/lib/abi";
-import { capOf, hype, parseHype, specHashOf, ZERO } from "@/lib/purse";
+import { read } from "@/lib/client";
+import { ERC20_ABI, erc20FundingPlan } from "@/lib/erc20";
+import { amountText, capOf, FORM_ASSETS, parseAmountText, specHashOf, ZERO, type FormAsset } from "@/lib/purse";
 import { CallPreview } from "@/components/tx/CallPreview";
 import { TxStatus } from "@/components/tx/TxStatus";
 import { useTx } from "@/components/tx/useTx";
@@ -18,13 +20,20 @@ import { useWalletModal } from "@/components/wallet/WalletButton";
 const DRY_TARGET = "0x00000000000000000000000000000000004e5634";
 
 /*
- * Open a job: reward and margin set the cap (shown live), the operator funds up to the cap in HYPE, names the agent key and
- * the providers it may pay, and a deadline. The description stays in this browser; only its keccak256 goes on chain.
+ * Open a job: reward and margin set the cap (shown live), the operator funds up to the cap in HYPE or USDC, names the agent
+ * key and the providers it may pay, and a deadline. The description stays in this browser; only its keccak256 goes on chain.
+ * A USDC job takes two transactions when the purse's allowance is short: approve exactly the funding amount, then openJob
+ * (which pulls it with transferFrom). A HYPE job sends the funding as the transaction value.
  */
 export function OpenJobForm() {
   const w = useWallet();
   const { open: openWallet } = useWalletModal();
   const tx = useTx();
+  const approveTx = useTx();
+  const [asset, setAsset] = useState<FormAsset>("HYPE");
+  const A = FORM_ASSETS[asset];
+  const native = A.token === ZERO;
+  const [usdc, setUsdc] = useState<{ owner: string; balance: bigint; allowance: bigint } | null>(null);
   const [spec, setSpec] = useState("Summarise the week's governance posts for client X; buy the dataset and up to two GPU runs.");
   const [reward, setReward] = useState("0.1");
   const [margin, setMargin] = useState("0.03");
@@ -38,15 +47,17 @@ export function OpenJobForm() {
 
   const v = useMemo(() => {
     const errors: string[] = [];
-    const r = parseHype(reward);
-    const m = parseHype(margin);
-    const f = parseHype(fund);
-    const p = parseHype(perSpend);
+    const amt = (t: string) => parseAmountText(t, A.decimals);
+    const r = amt(reward);
+    const m = amt(margin);
+    const f = amt(fund);
+    const p = amt(perSpend);
     const h = Number(hours);
-    if (r === null || r === 0n) errors.push("Reward must be a HYPE amount above zero.");
-    if (m === null) errors.push("Margin must be a HYPE amount.");
-    if (f === null) errors.push("Funding must be a HYPE amount (0 is allowed: fund later).");
-    if (p === null) errors.push("Per-spend limit must be a HYPE amount (0 = none).");
+    const unit = `${A.symbol} amount${A.decimals < 18 ? ` (at most ${A.decimals} decimals)` : ""}`;
+    if (r === null || r === 0n) errors.push(`Reward must be a ${unit} above zero.`);
+    if (m === null) errors.push(`Margin must be a ${unit}.`);
+    if (f === null) errors.push(`Funding must be a ${unit} (0 is allowed: fund later).`);
+    if (p === null) errors.push(`Per-spend limit must be a ${unit} (0 = none).`);
     if (!Number.isFinite(h) || h < 1 || h > 24 * 366) errors.push("Deadline: between 1 hour and 366 days from now.");
     let cap: bigint | null = null;
     if (r !== null && m !== null) {
@@ -68,7 +79,7 @@ export function OpenJobForm() {
     if (!spec.trim()) errors.push("Describe the job (kept in your browser; only its hash goes on chain).");
     const deadline = BigInt(now + Math.round(h * 3600));
     const params = {
-      token: ZERO,
+      token: A.token as Hex,
       agent: (a || ZERO) as Hex,
       reward: r ?? 0n,
       minMargin: m ?? 0n,
@@ -80,15 +91,49 @@ export function OpenJobForm() {
     let data: Hex | null = null;
     if (!errors.length) data = encodeFunctionData({ abi: PURSE_ABI, functionName: "openJob", args: [params, uniq as Hex[]] });
     return { errors, cap, params, providers: uniq, data, reward: r, fund: f };
-  }, [reward, margin, fund, perSpend, hours, agent, providers, spec, now]);
+  }, [reward, margin, fund, perSpend, hours, agent, providers, spec, now, A]);
+
+  // USDC path: the connected wallet's balance and the purse's allowance, read from the chain (re-read after each approve and
+  // open by bumping `reads`).
+  const owner = w.address;
+  const [reads, setReads] = useState(0);
+  const loadUsdc = useCallback(() => setReads((n) => n + 1), []);
+  useEffect(() => {
+    if (native || !owner || !purseLive()) return;
+    let live = true;
+    Promise.all([
+      read<bigint>({ to: A.token, abi: ERC20_ABI, fn: "balanceOf", args: [owner as Hex] }),
+      read<bigint>({ to: A.token, abi: ERC20_ABI, fn: "allowance", args: [owner as Hex, CONTRACTS.purse as Hex] }),
+    ]).then(
+      ([balance, allowance]) => live && setUsdc({ owner: owner.toLowerCase(), balance, allowance }),
+      () => live && setUsdc(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [native, owner, A.token, reads]);
+  const usdcNow = usdc && owner && usdc.owner === owner.toLowerCase() ? usdc : null;
+  const plan = native ? null : erc20FundingPlan(v.fund ?? 0n, usdcNow?.balance ?? null, usdcNow?.allowance ?? null);
+  const approveData =
+    plan?.step === "approve" ? encodeFunctionData({ abi: ERC20_ABI, functionName: "approve", args: [CONTRACTS.purse as Hex, plan.approve] }) : null;
+  const blockedByToken = !native && !!w.address && plan !== null && plan.step !== "ready";
+
+  const approve = async () => {
+    if (!approveData || !purseLive()) return;
+    if (!w.address) return openWallet();
+    const r = await approveTx.send({ to: A.token, data: approveData });
+    if (r?.ok) loadUsdc();
+  };
 
   const submit = async () => {
     if (!v.data || !purseLive()) return;
     if (!w.address) return openWallet();
+    if (blockedByToken) return;
     // The deadline counts from the moment of sending, not from when the page opened.
     const fresh = { ...v.params, deadline: BigInt(Math.floor(Date.now() / 1000) + Math.round(Number(hours) * 3600)) };
     const data = encodeFunctionData({ abi: PURSE_ABI, functionName: "openJob", args: [fresh, v.providers as Hex[]] });
-    const r = await tx.send({ to: CONTRACTS.purse, data, value: v.params.fundAmount });
+    const r = await tx.send({ to: CONTRACTS.purse, data, value: native ? v.params.fundAmount : 0n });
+    if (!native) loadUsdc();
     if (!r || !r.ok) return;
     for (const l of r.logs) {
       try {
@@ -108,29 +153,56 @@ export function OpenJobForm() {
     }
   };
 
-  const n = (x: bigint | null) => (x === null ? 0 : Number(x) / 1e18);
+  const n = (x: bigint | null) => (x === null ? 0 : Number(x) / 10 ** A.decimals);
+  const show = (x: bigint) => amountText(A.token, x);
+  const fundText = v.fund && v.fund > 0n ? show(v.fund) : null;
   return (
     <div className="feat" style={{ alignItems: "start" }} data-testid="open-job">
       <div style={{ display: "grid", gap: 14 }}>
+        <fieldset className="field" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+          <legend style={{ padding: 0, marginBottom: 6 }}>
+            <span>Asset the job is paid and funded in</span>
+          </legend>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }} role="radiogroup" aria-label="Job asset">
+            {(Object.keys(FORM_ASSETS) as FormAsset[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={asset === k}
+                className={`btn btn-sm ${asset === k ? "btn-solid" : "btn-outline"}`}
+                onClick={() => {
+                  setAsset(k);
+                  tx.reset();
+                  approveTx.reset();
+                  setOpenedId(null);
+                }}
+                data-testid={`oj-asset-${k.toLowerCase()}`}
+              >
+                {k === "HYPE" ? "HYPE (native)" : "USDC"}
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <label className="field">
           <span>What the job is (kept in this browser; its keccak256 goes on chain)</span>
           <textarea className="input" value={spec} onChange={(e) => setSpec(e.target.value)} rows={3} data-testid="oj-spec" />
         </label>
         <div className="grid2">
           <label className="field">
-            <span>Reward the job pays (HYPE)</span>
+            <span>Reward the job pays ({A.symbol})</span>
             <input className="input" inputMode="decimal" value={reward} onChange={(e) => setReward(e.target.value)} data-testid="oj-reward" />
           </label>
           <label className="field">
-            <span>Margin to keep (HYPE)</span>
+            <span>Margin to keep ({A.symbol})</span>
             <input className="input" inputMode="decimal" value={margin} onChange={(e) => setMargin(e.target.value)} data-testid="oj-margin" />
           </label>
           <label className="field">
-            <span>Fund now (HYPE, up to the cap)</span>
+            <span>Fund now ({A.symbol}, up to the cap)</span>
             <input className="input" inputMode="decimal" value={fund} onChange={(e) => setFund(e.target.value)} data-testid="oj-fund" />
           </label>
           <label className="field">
-            <span>Per-spend limit (HYPE, 0 = none)</span>
+            <span>Per-spend limit ({A.symbol}, 0 = none)</span>
             <input className="input" inputMode="decimal" value={perSpend} onChange={(e) => setPerSpend(e.target.value)} data-testid="oj-perspend" />
           </label>
           <label className="field">
@@ -152,23 +224,34 @@ export function OpenJobForm() {
           <textarea className="input mono" style={{ fontFamily: "var(--font-mono)", fontSize: 13 }} value={providers} placeholder={"0x…\n0x…"} onChange={(e) => setProviders(e.target.value)} rows={3} data-testid="oj-providers" />
         </label>
         <p className="hint">
-          This form opens HYPE jobs. The contract also takes ERC-20 jobs (fee-on-transfer tokens are refused); see the SDK page for that call.
+          {native
+            ? "A HYPE job sends the funding with the transaction. USDC jobs use the USDC choice above."
+            : `USDC on ${CHAIN.name} (${A.token}), 6 decimals. Funding a USDC job is two steps: approve the purse for exactly the funding amount, then open the job, which pulls it from your wallet. Gas is paid in HYPE.`}{" "}
+          Other ERC-20 tokens (fee-on-transfer tokens are refused) can be used through the SDK call.
         </p>
       </div>
 
       <div style={{ position: "sticky", top: 88 }}>
         <div className="card">
           <p className="card-title">
-            Job preview <span className="tag">{CHAIN.name}</span>
+            Job preview <span className="tag">{CHAIN.name}</span> <span className="tag" data-testid="oj-asset">{A.symbol}</span>
           </p>
           <div style={{ position: "relative", height: 110, border: "1px solid var(--hair)" }}>
             <StippleBudget reward={n(v.reward)} cap={n(v.cap)} used={n(v.fund)} />
           </div>
           <dl className="kv" style={{ marginTop: 14 }}>
             <dt>Spending cap</dt>
-            <dd data-testid="oj-cap">{v.cap === null ? "—" : `${hype(v.cap)} HYPE`}</dd>
+            <dd data-testid="oj-cap">{v.cap === null ? "—" : show(v.cap)}</dd>
             <dt>Escrow at open</dt>
-            <dd>{v.fund === null ? "—" : `${hype(v.fund)} HYPE`}</dd>
+            <dd>{v.fund === null ? "—" : show(v.fund)}</dd>
+            {!native && w.address && purseLive() ? (
+              <>
+                <dt>Your USDC</dt>
+                <dd data-testid="oj-token-balance">{usdcNow ? show(usdcNow.balance) : "reading…"}</dd>
+                <dt>Approved for the purse</dt>
+                <dd data-testid="oj-allowance">{usdcNow ? show(usdcNow.allowance) : "reading…"}</dd>
+              </>
+            ) : null}
             <dt>Providers</dt>
             <dd>{v.providers.length}</dd>
             <dt>Agent key</dt>
@@ -186,15 +269,44 @@ export function OpenJobForm() {
               {CONTRACT_NAME} is not deployed on {CHAIN.name} yet, so the Open button is off. The call preview below shows the exact call it will send.
             </p>
           ) : null}
+          {!native && fundText && !v.errors.length ? (
+            <ol className="hint" style={{ margin: "14px 0 0", paddingLeft: 18 }} data-testid="oj-steps">
+              <li>
+                Approve: allow {CONTRACT_NAME} to pull exactly {fundText}
+                {plan?.step === "ready" ? " (done: the allowance covers it)" : plan?.step === "approve" ? " (needed now)" : ""}.
+              </li>
+              <li>Open job: the purse pulls {fundText} into this job&apos;s escrow.</li>
+            </ol>
+          ) : null}
+          {plan?.step === "short" ? (
+            <p className="hint bad" style={{ marginTop: 10 }} data-testid="oj-short">
+              Your wallet holds {show(usdcNow!.balance)}, {show(plan.short)} less than the funding. Lower the funding (0 is allowed: fund later) or add USDC.
+            </p>
+          ) : null}
+          {!native && fundText ? (
+            <button
+              type="button"
+              className={`btn ${plan?.step === "approve" ? "btn-solid" : "btn-outline"}`}
+              style={{ width: "100%", marginTop: 14 }}
+              disabled={!purseLive() || !!v.errors.length || approveTx.busy || !w.address || plan?.step !== "approve"}
+              onClick={approve}
+              data-testid="oj-approve"
+            >
+              {plan?.step === "ready" ? `1. Approved ${fundText}` : `1. Approve ${fundText}`}
+            </button>
+          ) : null}
+          {!native ? <TxStatus state={approveTx.state} doneText="Approved." /> : null}
           <button
             type="button"
             className="btn btn-solid"
             style={{ width: "100%", marginTop: 14 }}
-            disabled={!purseLive() || !!v.errors.length || tx.busy}
+            disabled={!purseLive() || !!v.errors.length || tx.busy || blockedByToken}
             onClick={submit}
             data-testid="oj-submit"
           >
-            {!w.address && purseLive() ? "Connect a wallet to open" : `Open job${v.fund && v.fund > 0n ? ` and escrow ${hype(v.fund)} HYPE` : ""}`}
+            {!w.address && purseLive()
+              ? "Connect a wallet to open"
+              : `${!native && fundText ? "2. " : ""}Open job${fundText ? ` and escrow ${fundText}` : ""}`}
           </button>
           <TxStatus state={tx.state} doneText="Job opened." />
           {openedId ? (
@@ -204,13 +316,28 @@ export function OpenJobForm() {
               </Link>
             </p>
           ) : null}
+          {approveData ? (
+            <CallPreview
+              to={A.token}
+              fn="approve(spender, amount)"
+              args={{ spender: CONTRACTS.purse, amount: plan?.step === "approve" ? plan.approve : 0n }}
+              data={approveData}
+              note="Step 1: the exact allowance, no more than this job's funding."
+              label="the approve call (step 1)"
+            />
+          ) : null}
           <CallPreview
             to={purseLive() ? CONTRACTS.purse : `${DRY_TARGET} (placeholder until deployed)`}
             fn="openJob((token,agent,reward,minMargin,maxPerSpend,deadline,specHash,fundAmount), providers)"
             args={{ ...v.params, providers: v.providers }}
-            value={v.params.fundAmount}
+            label={approveData ? "the openJob call (step 2)" : "the exact call"}
+            value={native ? v.params.fundAmount : 0n}
             data={v.data}
-            note="Gas and fees are estimated from the chain and your HYPE balance is checked before the wallet opens."
+            note={
+              native
+                ? "Gas and fees are estimated from the chain and your HYPE balance is checked before the wallet opens."
+                : "No HYPE value: the purse pulls fundAmount in USDC with transferFrom. Gas is estimated from the chain; your USDC balance and allowance are read before the button turns on."
+            }
           />
         </div>
       </div>

@@ -33,7 +33,7 @@ const FAQ = [
   },
   {
     q: `Do I need the ${BRAND.symbol} token?`,
-    a: `No. Opening, funding, spending and closing need only HYPE for gas and the budget itself. Paying for job credits in ${BRAND.symbol} is a Concept until the token exists.`,
+    a: `No. Opening, funding, spending and closing need only HYPE for gas and the budget itself, in HYPE or USDC. Paying for job credits in ${BRAND.symbol} is a Concept until the token exists.`,
   },
   {
     q: "Is an estimate a promise of what a job will cost?",

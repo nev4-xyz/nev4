@@ -124,7 +124,7 @@ net        = rewardPaid + rewardDeclared − spent`}</pre>
         <section className="panel">
           <h2 className="h3">Assets and limits</h2>
           <ul className="body" style={{ marginTop: 10, paddingLeft: 18, fontSize: 15, display: "grid", gap: 6 }}>
-            <li>HYPE (native) or an ERC-20 per job. Tokens that take a fee on transfer are refused; tokens that return nothing are accepted; rebasing tokens are not supported.</li>
+            <li>HYPE (native) or an ERC-20 per job. The open-job form offers HYPE and USDC; a USDC job is two transactions (approve the purse for exactly the funding amount, then openJob pulls it). Other tokens go through the SDK call. Tokens that take a fee on transfer are refused; tokens that return nothing are accepted; rebasing tokens are not supported.</li>
             <li>A provider that rejects HYPE makes the spend revert, so nothing is lost or stuck.</li>
             <li>The reward is only known on-chain when paid through payReward. A reward declared at close is the operator&apos;s statement and is labelled that way.</li>
             <li>An estimate is the operator&apos;s or agent&apos;s number. NEV4 does not predict costs, prices or earnings.</li>

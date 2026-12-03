@@ -16,7 +16,7 @@ export default function TokenPage() {
   return (
     <>
       <PageHead kicker="Token" title={`${BRAND.symbol} on ${CHAIN.name}.`}>
-        <p className="lead">The {BRAND.symbol} token. NEV4 works without it: opening, funding, spending and closing a job need only HYPE.</p>
+        <p className="lead">The {BRAND.symbol} token. NEV4 works without it: opening, funding, spending and closing a job need only HYPE for gas and a budget in HYPE or USDC.</p>
       </PageHead>
       <div className="wrap sec-tight stack">
         <section className="panel">
@@ -52,7 +52,7 @@ export default function TokenPage() {
           </div>
           <ul className="body" style={{ marginTop: 10, paddingLeft: 18, fontSize: 15, display: "grid", gap: 6 }}>
             <li>Job credits: fund a job&apos;s budget in {BRAND.symbol} job credits instead of HYPE. Not built; the purse has no {BRAND.symbol} code path today.</li>
-            <li>Until then every job is funded in HYPE (or an ERC-20 the operator picks), and every unit is on chain.</li>
+            <li>Until then every job is funded in HYPE or USDC (or another ERC-20 the operator picks, through the SDK), and every unit is on chain.</li>
           </ul>
           <p className="muted" style={{ fontSize: 13 }}>No price, return or listing is promised. Not financial advice. Not affiliated with any exchange or launchpad.</p>
         </section>

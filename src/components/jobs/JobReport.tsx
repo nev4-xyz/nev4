@@ -6,7 +6,7 @@ import { CHAIN, explorerAddress, explorerTx, shortAddress } from "@/config/brand
 import { CONTRACTS, CONTRACT_NAME, purseLive } from "@/config/contracts";
 import { storageKey } from "@/config/storage";
 import { useJson } from "@/lib/useJson";
-import { amountText, KIND, memoText, reasonWords, specHashOf, type JobView, type LedgerEntry } from "@/lib/purse";
+import { amountText, KIND, KNOWN_TOKENS, memoText, reasonWords, specHashOf, type JobView, type LedgerEntry } from "@/lib/purse";
 import { dateText } from "@/lib/format";
 import { JobCheck } from "@/components/check/JobCheck";
 import { JobActions } from "@/components/jobs/JobActions";
@@ -146,7 +146,7 @@ export function JobReport({ id }: { id: number }) {
           <dt>Allowed providers</dt>
           <dd>{derived.allowed.length ? derived.allowed.map((p) => shortAddress(p)).join(", ") : "none"}</dd>
           <dt>Asset</dt>
-          <dd>{/^0x0{40}$/.test(job.token) ? "HYPE (native)" : job.token}</dd>
+          <dd data-testid="job-asset">{/^0x0{40}$/.test(job.token) ? "HYPE (native)" : KNOWN_TOKENS[job.token.toLowerCase()] ? `${KNOWN_TOKENS[job.token.toLowerCase()].symbol} (${job.token})` : job.token}</dd>
         </dl>
       </section>
 
@@ -243,7 +243,7 @@ export function JobReport({ id }: { id: number }) {
       <section className="panel">
         <h2 className="h3">Check an estimate against this job</h2>
         <div style={{ marginTop: 12 }}>
-          <JobCheck jobId={id} />
+          <JobCheck jobId={id} token={job.token} />
         </div>
       </section>
 

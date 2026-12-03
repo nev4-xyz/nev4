@@ -1,7 +1,7 @@
 import { MARK_SRC } from "@/config/brandAssets";
 
 /*
- * NEV4 mark (public/brand/mark.webp: placeholder art until the owner sends files) drawn as a CSS mask, so it takes the
+ * NEV4 mark (public/brand/mark.webp: the owner's single-colour pixel N, trimmed) drawn as a CSS mask, so it takes the
  * surrounding text colour and stays visible on every surface (dark hero, paper pages, footer, wallet dialog).
  */
 export function Mark({ size = 24, className }: { size?: number; className?: string }) {

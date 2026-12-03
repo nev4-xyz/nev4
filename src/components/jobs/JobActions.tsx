@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { encodeFunctionData, isAddress as viemIsAddress, keccak256, parseUnits, stringToBytes, type Hex } from "viem";
+import { encodeFunctionData, isAddress as viemIsAddress, keccak256, stringToBytes, type Hex } from "viem";
 import { CONTRACTS } from "@/config/contracts";
 import { PURSE_ABI } from "@/lib/abi";
 import { explain, read } from "@/lib/client";
-import { KIND, KNOWN_TOKENS, amountText, memoToBytes32, reasonWords, spendOutcome, ZERO, type JobView } from "@/lib/purse";
+import { KIND, KNOWN_TOKENS, amountText, memoToBytes32, parseAmountText, reasonWords, spendOutcome, ZERO, type JobView } from "@/lib/purse";
 import { CallPreview } from "@/components/tx/CallPreview";
 import { TxStatus } from "@/components/tx/TxStatus";
 import { useTx } from "@/components/tx/useTx";
@@ -17,12 +17,7 @@ function parseAmount(token: string, text: string): bigint | null {
   const t = text.trim().replace(/,/g, "");
   const k = KNOWN_TOKENS[token.toLowerCase()];
   if (!k) return /^\d{1,38}$/.test(t) ? BigInt(t) : null;
-  if (!/^\d{1,12}(\.\d{0,18})?$/.test(t)) return null;
-  try {
-    return parseUnits(t, k.decimals);
-  } catch {
-    return null;
-  }
+  return parseAmountText(t, k.decimals);
 }
 
 const same = (a?: string | null, b?: string | null) => !!a && !!b && a.toLowerCase() === b.toLowerCase();

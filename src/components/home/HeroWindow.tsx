@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CHAIN } from "@/config/brand";
 import { CONTRACT_NAME, purseLive } from "@/config/contracts";
-import { hype, parseHype, type JobView } from "@/lib/purse";
+import { amountText, hype, parseHype, type JobView } from "@/lib/purse";
 import { useQuote } from "@/components/check/useQuote";
 import { StippleBudget } from "@/components/site/StippleBudget";
 
@@ -80,7 +80,7 @@ export function HeroWindow() {
               <Link key={j.id} href={`/jobs/${j.id}`} className={`row ${i === 0 ? "on" : ""}`} style={{ textDecoration: "none" }}>
                 <span className={`st ${j.status === "Open" ? "open" : j.status === "Failed" ? "failed" : ""}`} />
                 <span className={i === 0 ? "shimmer" : ""}>
-                  Job {j.id} · {hype(j.spent, 4)}/{hype(j.cap, 4)}
+                  Job {j.id} · {amountText(j.token, j.spent, false, 4)}/{amountText(j.token, j.cap, true, 4)}
                 </span>
               </Link>
             ))

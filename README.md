@@ -60,13 +60,14 @@ forge test --match-contract Fork --fork-url https://rpc.elysium.kinetiq.xyz
 
 3 Dec 2026 (UTC), Node.js 25.8.2, forge 1.5.1:
 
-- `npm run typecheck`: exit 0. `npm test`: 41 pass, 0 fail.
+- `npm run typecheck`: exit 0. `npm test`: 48 pass, 0 fail.
 - `npm run build`: 25 routes (pages, API routes and generated images).
 - `forge test`: 45 passed (42 unit, hostile and fuzz tests at 1024 runs; 3 invariants). Fork tests against Elysium: 3 passed
   (native HYPE job, a USDC job on the chain's real USDC, deploy gas about 1.75 M in the EVM).
-- Browser tests on a local chain with chain id 99901 (anvil): open a job from the form, fund, four spends through the agent
-  key (two paid, two held), reward paid by a third address, withdraw, close, report and ledger, wallet dialog, layout at 360
-  to 1440 px, `/deploy`; plus hostile calls from the command line, the Node agent example and `verify-deployment` (MATCH on
+- Browser tests on a local fork of Elysium (anvil, chain id 99901; 14 steps, 14 passed): open a HYPE job from the form, fund,
+  four spends through the agent key (two paid, two held), reward paid by a third address, withdraw, close, report and ledger;
+  a USDC job on the chain's real USDC contract (short balance refused, approve exactly 5 USDC, then open; the purse holds
+  5 USDC; list, job page and canAccept in USDC); wallet dialog, layout at 360 to 1440 px, `/deploy`; plus hostile calls from the command line, the Node agent example and `verify-deployment` (MATCH on
   the real deployment, MISMATCH on a wrong address). Deployment gas on that chain: 1,900,033.
 - Not run: anything on Elysium mainnet with a deployed contract (it is not deployed yet).
 

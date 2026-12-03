@@ -151,16 +151,24 @@ export function hype(wei: string | bigint, digits = 6): string {
   return `${neg ? "−" : ""}${Number(i).toLocaleString("en-US")}${frac ? `.${frac}` : ""}`;
 }
 
-/** Parses a decimal HYPE amount typed by a person; null when it is not a plain non-negative number. */
-export function parseHype(text: string): bigint | null {
+/**
+ * Parses a decimal amount typed by a person into base units of a token with `decimals` decimals. Null when it is not a plain
+ * non-negative number, or when it has more fraction digits than the token can hold (never rounded silently).
+ */
+export function parseAmountText(text: string, decimals: number): bigint | null {
   const t = text.trim().replace(/,/g, "");
-  if (!/^\d{1,12}(\.\d{0,18})?$/.test(t)) return null;
+  if (!/^\d{1,12}(\.\d*)?$/.test(t)) return null;
+  const frac = t.split(".")[1] ?? "";
+  if (frac.length > decimals) return null;
   try {
-    return parseUnits(t, 18);
+    return parseUnits(t.endsWith(".") ? t.slice(0, -1) : t, decimals);
   } catch {
     return null;
   }
 }
+
+/** Parses a decimal HYPE amount typed by a person; null when it is not a plain non-negative number. */
+export const parseHype = (text: string): bigint | null => parseAmountText(text, 18);
 
 /** A memo is bytes32: short ASCII text (≤ 31 chars) stored right-padded, or a 0x hash pasted as is. */
 export function memoToBytes32(text: string): Hex {
@@ -184,20 +192,32 @@ export function memoText(word: string): string {
 export const specHashOf = (text: string): Hex => keccak256(stringToBytes(text.trim()));
 
 /** Tokens the site knows on Elysium (read on chain 3 Dec 2026). Anything else is shown in raw token units. */
+export const USDC = "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65" as const;
+
 export const KNOWN_TOKENS: Record<string, { symbol: string; decimals: number }> = {
   [ZERO]: { symbol: "HYPE", decimals: 18 },
-  "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65": { symbol: "USDC", decimals: 6 },
+  [USDC]: { symbol: "USDC", decimals: 6 },
   "0xba876237b0f021a6c6d852d6c26e107997cc5e81": { symbol: "WHYPE", decimals: 18 },
 };
 
 /** An amount of a job's asset with its symbol: "0.07 HYPE", "1.5 USDC", or "1500000 units" for an unknown token. */
-export function amountText(token: string, v: string | bigint, withSymbol = true): string {
+export function amountText(token: string, v: string | bigint, withSymbol = true, digits = 6): string {
   const t = KNOWN_TOKENS[token.toLowerCase()];
   const n = typeof v === "bigint" ? v : BigInt(v);
   if (!t) return `${n.toString()}${withSymbol ? " units" : ""}`;
   const neg = n < 0n;
   const s = formatUnits(neg ? -n : n, t.decimals);
   const [i, f = ""] = s.split(".");
-  const frac = f.slice(0, 6).replace(/0+$/, "");
+  const frac = f.slice(0, digits).replace(/0+$/, "");
   return `${neg ? "−" : ""}${Number(i).toLocaleString("en-US")}${frac ? `.${frac}` : ""}${withSymbol ? ` ${t.symbol}` : ""}`;
 }
+
+/** The assets the open-job form offers: native HYPE and Elysium USDC. Other ERC-20 jobs go through the SDK call. */
+export const FORM_ASSETS = {
+  HYPE: { token: ZERO, symbol: "HYPE", decimals: 18 },
+  USDC: { token: USDC, symbol: "USDC", decimals: 6 },
+} as const;
+export type FormAsset = keyof typeof FORM_ASSETS;
+
+/** Symbol of a job's asset for labels: HYPE, USDC, WHYPE, or "units" for a token the site does not know. */
+export const symbolOf = (token: string) => KNOWN_TOKENS[token.toLowerCase()]?.symbol ?? "units";
