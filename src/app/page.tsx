@@ -68,7 +68,7 @@ export default function Home() {
           <LivePill />
           <h1 className="display" style={{ marginTop: 28 }}>
             <span className="line">
-              <span>Job budgets for AI agents</span>
+              <span>Job budgets for agents</span>
             </span>
             <span className="line">
               <span style={{ "--d": "90ms" } as React.CSSProperties}>on {CHAIN.name}.</span>

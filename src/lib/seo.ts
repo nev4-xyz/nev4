@@ -6,7 +6,7 @@ export const OG_V = "0ef4e581";
 export const OG_ALT = `${BRAND.name}: ${BRAND.slogan} ${BRAND.tagline}`;
 
 export const HOME_TITLE = `${BRAND.name} | ${BRAND.slogan.replace(/\.$/, "")}`;
-export const HOME_DESCRIPTION = `Give each AI agent job a hard spending cap: reward minus the margin you keep. Escrow the budget in HYPE on ${BRAND.chainName}, let the agent's key pay allow-listed data and compute providers, and see every cost, every held spend and the net result on-chain.`;
+export const HOME_DESCRIPTION = `Give each agent job a hard spending cap: reward minus the margin you keep. Escrow the budget in HYPE on ${BRAND.chainName}, let the agent's key pay allow-listed data and compute providers, and see every cost, every held spend and the net result on-chain.`;
 
 /**
  * Per-route metadata in one shape: a unique title, a description written for
@@ -93,7 +93,7 @@ export const appLd = {
   url: BRAND.url,
   applicationCategory: "DeveloperApplication",
   operatingSystem: "Any (web browser)",
-  description: `Spending caps and cost ledgers for AI agent jobs on ${CHAIN.name}: a HYPE escrow per job, an agent key that pays allow-listed providers, spends past the cap held on-chain, and NevfourJobPurse as the public record.`,
+  description: `Spending caps and cost ledgers for agent jobs on ${CHAIN.name}: a HYPE escrow per job, an agent key that pays allow-listed providers, spends past the cap held on-chain, and NevfourJobPurse as the public record.`,
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   publisher: { "@id": `${BRAND.url}/#org` },
 };

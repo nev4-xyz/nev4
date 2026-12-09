@@ -1,12 +1,12 @@
 # NEV4
 
-NEV4 is for people who run AI agents on paid jobs. A job pays a reward, but the agent spends on data and compute to finish
+NEV4 is for people who run agents on paid jobs. A job pays a reward, but the agent spends on data and compute to finish
 it, and those costs can quietly eat the whole reward. NEV4 turns the margin you need into a hard spending cap per job: the
 cap is the reward minus the margin you keep, a contract on Elysium holds the budget, the agent's own key pays the providers
 you allowed straight from it, and any purchase past the cap is held on chain instead of paid. When the job closes you see the
 reward received, every cost and the net.
 
-Job budgets for AI agents on Elysium. Set a spending cap and see what each task earns after costs.
+Job budgets for agents on Elysium. Set a spending cap and see what each task earns after costs.
 
 ## Read this before anything else
 

@@ -6,7 +6,7 @@ import { pageMeta } from "@/lib/seo";
 export const metadata = pageMeta({
   path: "/jobs/new",
   title: "Open a job | NEV4",
-  description: `Open an AI agent job on ${CHAIN.name}: reward and margin set a hard spending cap, escrow the budget in HYPE or USDC, name the agent key and the providers it may pay.`,
+  description: `Open an agent job on ${CHAIN.name}: reward and margin set a hard spending cap, escrow the budget in HYPE or USDC, name the agent key and the providers it may pay.`,
 });
 
 export default function NewJobPage() {

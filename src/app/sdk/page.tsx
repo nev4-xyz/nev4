@@ -8,7 +8,7 @@ import { pageMeta } from "@/lib/seo";
 export const metadata = pageMeta({
   path: "/sdk",
   title: "Agent SDK | NEV4",
-  description: `Let an AI agent pay for data and compute from a NEV4 job on ${CHAIN.name}: canAccept, checkSpend and spend with viem from Node, plus the raw calls for any language.`,
+  description: `Let an agent pay for data and compute from a NEV4 job on ${CHAIN.name}: canAccept, checkSpend and spend with viem from Node, plus the raw calls for any language.`,
 });
 
 const SNIPPET = `import { createPublicClient, createWalletClient, http, parseEther, stringToHex } from "viem";
