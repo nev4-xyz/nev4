@@ -1,4 +1,4 @@
-import { BRAND, CHAIN, hasGithub } from "@/config/brand";
+import { BRAND, CHAIN, TOKEN, hasGithub } from "@/config/brand";
 import { CONTRACTS, purseLive } from "@/config/contracts";
 
 export const dynamic = "force-static";
@@ -18,6 +18,7 @@ export function GET() {
     `Proof of deployment: ${BRAND.url}/api/proof`,
     `Health: ${BRAND.url}/api/health`,
     `NevfourJobPurse: ${purseLive() ? CONTRACTS.purse : "not deployed yet"}`,
+    `${BRAND.symbol} token: ${TOKEN.isLive ? `${BRAND.ca} (${TOKEN.explorerUrl}), the only address of the token` : "address not published yet"}`,
     ...(hasGithub ? [`Source: ${BRAND.github}`] : []),
     ...(BRAND.hasX ? [`X: ${BRAND.x}`] : []),
   ];

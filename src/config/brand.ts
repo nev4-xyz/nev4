@@ -1,9 +1,9 @@
 // Single place to change project identity. Everything on the site reads from here.
 // To publish the real contract address, replace the value of CA below. The header pill, the footer, the token page
-// and every explorer link derive from it. Anything that is not a 0x + 40 hex address is treated as "not launched yet".
+// and every explorer link derive from it. Anything that is not a 0x + 40 hex address is treated as "not published yet".
 
-/** Contract address of $NEV4 on Elysium. "TBA" until the token exists. */
-const CA: string = "TBA";
+/** Contract address of $NEV4 on Elysium (published by the owner on 9 Dec 2026). */
+const CA: string = "0xb53745F30F737E42a2d698e3148b9DCCeDa7d7C7";
 
 /**
  * True once the domain points at this deployment. While false, the production *.vercel.app host is served as is (kept
@@ -119,15 +119,15 @@ export function chartUrl(address: string): string | null {
 }
 
 /**
- * Where $NEV4 launches: TBA in public copy (statements say "launchpad TBA"). Internal note: Montra on Elysium is the
- * likely launchpad, as for the owner's other Elysium launches. Until the CA is real the buy button says "At launch" and
- * links nowhere. NEV4 itself never needs the token: every job, spend and report works without it.
+ * The owner has not named a launchpad, so none is shown: the token page links the explorer and the DEXTools chart only.
+ * NEV4 itself never needs the token: every job, spend and report works without it.
  */
 export const LAUNCHPAD = {
-  name: "Montra",
-  tokenUrl: (address: string) => `https://montramarkets.xyz/token/${address.toLowerCase()}`,
+  name: "",
+  tokenUrl: (address: string) => chartUrl(address) ?? "",
 } as const;
 
+/** Launchpad link for the token, or null while no launchpad is named (or the CA is not set). */
 export function buyUrl(): string | null {
-  return isAddress(BRAND.ca) ? LAUNCHPAD.tokenUrl(BRAND.ca) : null;
+  return isAddress(BRAND.ca) && LAUNCHPAD.name ? LAUNCHPAD.tokenUrl(BRAND.ca) : null;
 }

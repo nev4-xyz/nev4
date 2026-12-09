@@ -66,7 +66,7 @@ async function build() {
     },
     build: { creationSha256: CREATION_SHA256, compiler: "solc 0.8.28, via-ir, 200 runs, evm paris" },
     purse: totals,
-    token: { symbol: BRAND.symbol, address: TOKEN.isLive ? BRAND.ca : null, status: TOKEN.isLive ? "live" : "TBA" },
+    token: { symbol: BRAND.symbol, address: TOKEN.isLive ? BRAND.ca : null, status: TOKEN.isLive ? "live" : "not published" },
     source: { repository: hasGithub ? BRAND.github : null },
     commit: process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.NEXT_PUBLIC_COMMIT ?? null,
     readAt: Date.now(),

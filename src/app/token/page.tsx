@@ -1,4 +1,4 @@
-import { BRAND, CHAIN, TOKEN, buyUrl, chartUrl } from "@/config/brand";
+import { BRAND, CHAIN, LAUNCHPAD, TOKEN, buyUrl, chartUrl } from "@/config/brand";
 import { PageHead } from "@/components/site/PageHead";
 import { CaBox } from "@/components/site/CaCopy";
 import { pageMeta } from "@/lib/seo";
@@ -7,7 +7,7 @@ import { TILE_SRC } from "@/config/brandAssets";
 export const metadata = pageMeta({
   path: "/token",
   title: `${BRAND.symbol} | NEV4`,
-  description: `${BRAND.symbol}, the NEV4 token on ${CHAIN.name}: contract address, launch status and Token features (Concept). Job purses work without it.`,
+  description: `${BRAND.symbol}, the NEV4 token on ${CHAIN.name}: contract address, explorer and chart links, and Token features (Concept). Job purses work without it.`,
 });
 
 export default function TokenPage() {
@@ -25,17 +25,22 @@ export default function TokenPage() {
             <h2 className="h3">Contract address</h2>
           </div>
           <p className="muted" style={{ fontSize: 14, marginTop: 12 }}>
-            The only address this site will ever show. {TOKEN.isLive ? "" : "Not launched yet; the launchpad is TBA. Any token using the name before this page shows an address is not ours."}
+            The only address this site will ever show. {TOKEN.isLive ? (LAUNCHPAD.name ? `Launchpad: ${LAUNCHPAD.name}.` : "Address published; check it on the explorer before you trade. Any other token using the name is not ours.") : "Address not published yet. Any token using the name before this page shows an address is not ours."}
           </p>
           <CaBox testid="ca-token" />
           <div style={{ display: "flex", gap: 10, marginTop: 14, flexWrap: "wrap" }}>
             {buy ? (
               <a className="btn btn-light btn-sm" href={buy} target="_blank" rel="noreferrer">
-                Open on the launchpad
+                Open on {LAUNCHPAD.name}
+              </a>
+            ) : null}
+            {TOKEN.explorerUrl ? (
+              <a className={`btn ${buy ? "btn-outline" : "btn-light"} btn-sm`} href={TOKEN.explorerUrl} target="_blank" rel="noreferrer">
+                Token on the {CHAIN.name} explorer
               </a>
             ) : (
               <span className="btn btn-outline btn-sm" aria-disabled="true">
-                At launch
+                Links once the address is published
               </span>
             )}
             {chart ? (

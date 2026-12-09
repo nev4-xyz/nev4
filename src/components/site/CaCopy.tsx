@@ -5,7 +5,7 @@ import { useState } from "react";
 import { BRAND, TOKEN, buyUrl, shortAddress } from "@/config/brand";
 import { CheckIcon, CopyIcon, ExternalIcon } from "@/components/site/Icons";
 
-/* Copy CA: one component family, one source (BRAND.ca). Before launch it says the address is not published and copies nothing. */
+/* Copy CA: one component family, one source (BRAND.ca). Until the CA is set it says the address is not published and copies nothing. */
 
 export function useCopy(value: string) {
   const [copied, setCopied] = useState(false);
@@ -27,15 +27,15 @@ export function CaBox({ testid = "ca-box", className = "", compact = false }: { 
   const { copied, copy } = useCopy(BRAND.ca);
   const live = TOKEN.isLive;
   // Compact (header): a short form whose Copy button copies the whole address. Full: the whole address, wrapping on narrow screens.
-  const text = live ? (compact ? shortAddress(BRAND.ca, 6, 4) : BRAND.ca) : compact ? `${BRAND.symbol} · TBA` : `${BRAND.symbol} · TBA, published at launch`;
+  const text = live ? (compact ? shortAddress(BRAND.ca, 6, 4) : BRAND.ca) : compact ? `${BRAND.symbol} · not yet` : `${BRAND.symbol} · address not published yet`;
   return (
     <div className={`ca ${compact ? "" : "full"} ${className}`} data-testid={testid}>
       <span className="k">CA</span>
-      <span className="v" title={live ? BRAND.ca : "Published at launch"} data-testid={`${testid}-value`}>
+      <span className="v" title={live ? BRAND.ca : "Address not published yet"} data-testid={`${testid}-value`}>
         {text}
       </span>
       <button type="button" className="copy" onClick={copy} disabled={!live} aria-label={live ? "Copy the contract address" : "No contract address yet"} data-testid={`${testid}-copy`}>
-        {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />} {live ? (copied ? "Copied" : "Copy") : "TBA"}
+        {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />} {live ? (copied ? "Copied" : "Copy") : "Not yet"}
       </button>
       {live && buyUrl() ? (
         <a className="ext" href={buyUrl() ?? "/token"} target="_blank" rel="noreferrer" aria-label="Open the token on the launchpad">

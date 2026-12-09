@@ -136,7 +136,7 @@ The site offers to add it when you connect.
 
 ## Token
 
-$NEV4 is the NEV4 token on Elysium. Contract address: announced on https://nev4.xyz/token at launch. It has no promised
+$NEV4 is the NEV4 token on Elysium. Contract address: `0xb53745F30F737E42a2d698e3148b9DCCeDa7d7C7` (also on https://nev4.xyz/token). It has no promised
 value. Paying for job credits in $NEV4 is planned, not built.
 
 ## Deploy your own
